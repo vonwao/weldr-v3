@@ -1,9 +1,11 @@
 import { FileWatcher } from "../watcher/FileWatcher.js";
 import { JjClient } from "../jj/JjClient.js";
+import { DaemonSyncIntegration } from "./sync-integration.js";
 import type { WeldrConfig } from "../types/config.js";
 import type { FileChange } from "../types/events.js";
+import type { Commit } from "../jj/types.js";
 
-export type DaemonLogger = Pick<Console, "log" | "error">;
+export type DaemonLogger = Pick<Console, "log" | "warn" | "error">;
 
 export interface WeldrDaemonOptions {
   projectRoot: string;
@@ -28,10 +30,13 @@ export class WeldrDaemon {
   private readonly jjClient: JjClient;
   private readonly watcher: FileWatcher;
   private readonly logger: DaemonLogger;
+  private readonly syncIntegration?: DaemonSyncIntegration;
   private running = false;
   private shuttingDown = false;
   private commitPending = false;
   private commitLoopPromise: Promise<void> | null = null;
+  private ignoreWatcherEvents = false;
+  private pendingChangesWhilePaused = false;
 
   constructor(options: WeldrDaemonOptions) {
     this.projectRoot = options.projectRoot;
@@ -43,6 +48,14 @@ export class WeldrDaemon {
         debounceMs: options.config?.debounceMs,
         ignored: options.config?.ignorePatterns
       });
+
+    this.syncIntegration = new DaemonSyncIntegration({
+      projectRoot: this.projectRoot,
+      config: options.config,
+      jjClient: this.jjClient,
+      logger: this.logger,
+      runWithChangeHandlingPaused: this.runWithChangeHandlingPaused.bind(this)
+    });
   }
 
   async start(): Promise<void> {
@@ -54,6 +67,8 @@ export class WeldrDaemon {
     if (!isRepo) {
       throw new Error(`jj repository not found at ${this.projectRoot}`);
     }
+
+    await this.syncIntegration?.start();
 
     this.watcher.onChanges((changes) => this.handleChanges(changes));
     await this.watcher.start();
@@ -74,11 +89,17 @@ export class WeldrDaemon {
       await this.commitLoopPromise;
     }
 
+    await this.syncIntegration?.stop();
     this.running = false;
   }
 
   private handleChanges(_changes: FileChange[]): void {
     if (this.shuttingDown) {
+      return;
+    }
+
+    if (this.ignoreWatcherEvents) {
+      this.pendingChangesWhilePaused = true;
       return;
     }
 
@@ -94,13 +115,16 @@ export class WeldrDaemon {
   private async runCommitLoop(): Promise<void> {
     while (this.commitPending && !this.shuttingDown) {
       this.commitPending = false;
-      await this.commitOnce();
+      const commit = await this.commitOnce();
+      if (commit) {
+        await this.syncIntegration?.handleLocalCommit(commit);
+      }
     }
   }
 
-  private async commitOnce(): Promise<void> {
+  private async commitOnce(): Promise<Commit | null> {
     if (this.shuttingDown) {
-      return;
+      return null;
     }
 
     try {
@@ -109,13 +133,13 @@ export class WeldrDaemon {
         this.logger.error(
           "Conflicts detected in jj working copy; skipping auto-commit."
         );
-        return;
+        return null;
       }
 
       const diffs = await this.jjClient.diff();
       if (diffs.length === 0) {
         this.logger.log("No changes to commit.");
-        return;
+        return null;
       }
 
       const message = buildCommitMessage(diffs.length);
@@ -125,12 +149,40 @@ export class WeldrDaemon {
       this.logger.log(
         `Auto-committed ${diffs.length} file(s) as ${commitLabel}.`
       );
+      return result.commit;
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
           : "Unknown error while creating auto-commit.";
       this.logger.error(message);
+    }
+
+    return null;
+  }
+
+  private async runWithChangeHandlingPaused<T>(
+    fn: () => Promise<T>
+  ): Promise<T> {
+    this.ignoreWatcherEvents = true;
+
+    if (this.commitLoopPromise) {
+      await this.commitLoopPromise;
+    }
+
+    try {
+      return await fn();
+    } finally {
+      this.ignoreWatcherEvents = false;
+      if (this.pendingChangesWhilePaused && !this.shuttingDown) {
+        this.pendingChangesWhilePaused = false;
+        this.commitPending = true;
+        if (!this.commitLoopPromise) {
+          this.commitLoopPromise = this.runCommitLoop().finally(() => {
+            this.commitLoopPromise = null;
+          });
+        }
+      }
     }
   }
 }

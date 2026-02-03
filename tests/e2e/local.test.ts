@@ -244,6 +244,7 @@ describe("E2E: Local workflow", () => {
 
     const mockLogger = {
       log: (msg: string) => logs.push(msg),
+      warn: (msg: string) => logs.push(`WARN: ${msg}`),
       error: (msg: string) => logs.push(`ERROR: ${msg}`)
     };
 
@@ -513,6 +514,7 @@ describe("E2E: Local workflow", () => {
         config,
         logger: {
           log: (msg) => logs.push(msg),
+          warn: (msg) => logs.push(`WARN: ${msg}`),
           error: (msg) => logs.push(`ERROR: ${msg}`)
         }
       });

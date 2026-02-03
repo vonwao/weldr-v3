@@ -5,6 +5,8 @@ export interface WeldrConfig {
   sync?: {
     url?: string;
     token?: string;
+    projectId?: string;
+    deviceId?: string;
   };
   jj?: {
     colocate?: boolean;
