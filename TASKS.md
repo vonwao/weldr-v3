@@ -7,20 +7,6 @@ Local agent + jj + cloud sync for team collaboration.
 
 ## 🏁 Milestone 2: File Watching
 
-### T4: Watcher integration tests @codex
-**Depends:** T3
-**Artifacts:** src/watcher/FileWatcher.integration.test.ts
-**Commit:** `test: watcher integration tests`
-
-Integration tests that:
-- Create temp directory
-- Make actual file changes
-- Verify events are emitted correctly
-- Test debouncing with real timers
-
----
-🎯 **Milestone 2 complete:** File watcher works reliably
-
 ## 🏁 Milestone 3: jj Integration
 
 ### T5: Research jj programmatic API @claude [research]
@@ -247,10 +233,13 @@ Test two clients syncing through mock server:
 
 ## In Progress
 
-### T3: FileWatcher class @codex
-**Started:** 2026-02-03 12:16
+### T4: Watcher integration tests @codex
+**Started:** 2026-02-03 12:31
 
 ## Done
+
+### T3: FileWatcher class @codex ✅
+**Completed:** 2026-02-03 | Commit: 60960a1
 
 ### T2: Core types and interfaces @codex ✅
 **Completed:** 2026-02-03 | Commit: d63585d
