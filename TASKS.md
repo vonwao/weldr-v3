@@ -276,9 +276,5 @@ Test two clients syncing through mock server:
 ---
 
 ## In Progress
-
-### T1: Project scaffolding @codex
-**Started:** 2026-02-03 12:00
-
 ## Done
 
