@@ -1,0 +1,4 @@
+# Agent configuration for weldr-v3
+agent: codex         # Default agent (most tasks are focused implementation)
+yolo: true           # Skip confirmation prompts
+validate:            # Will add pnpm test once tests exist
