@@ -1,11 +1,64 @@
 import { readFile, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import chokidar from "chokidar";
 import type { Command } from "commander";
 import { WeldrDaemon } from "../../daemon/index.js";
 import type { WeldrConfig } from "../../types/config.js";
+import type { DaemonLogger } from "../../daemon/index.js";
+import { error, info, success, warn } from "../utils/output.js";
 
 const CONFIG_DIR = ".weldr";
 const CONFIG_FILE = "config.json";
+const DEFAULT_IGNORE_PATTERNS = [
+  "**/node_modules/**",
+  "**/.git/**",
+  "**/.jj/**",
+  "**/dist/**"
+];
+
+const resolveIgnoredPatterns = (
+  config: WeldrConfig | undefined
+): Array<string | RegExp> => {
+  if (config?.ignorePatterns && config.ignorePatterns.length > 0) {
+    return config.ignorePatterns;
+  }
+  return DEFAULT_IGNORE_PATTERNS;
+};
+
+const countWatchedFiles = async (
+  rootPath: string,
+  ignored: Array<string | RegExp>
+): Promise<number> => {
+  return await new Promise((resolveCount, rejectCount) => {
+    let count = 0;
+    const watcher = chokidar.watch(rootPath, {
+      ignored,
+      ignoreInitial: false,
+      persistent: false
+    });
+
+    watcher.on("add", () => {
+      count += 1;
+    });
+    watcher.on("error", (err) => {
+      void watcher.close().finally(() => rejectCount(err));
+    });
+    watcher.on("ready", () => {
+      void watcher
+        .close()
+        .then(() => resolveCount(count))
+        .catch(rejectCount);
+    });
+  });
+};
+
+const createDaemonLogger = (): DaemonLogger => ({
+  log: (message: string) => info(message),
+  info: (message: string) => info(message),
+  success: (message: string) => success(message),
+  warn: (message: string) => warn(message),
+  error: (message: string) => error(message)
+});
 
 const fileExists = async (path: string): Promise<boolean> => {
   try {
@@ -78,7 +131,7 @@ export const registerDaemonCommand = (program: Command): void => {
         : undefined;
 
       if (explicitConfig && !(await fileExists(explicitConfig))) {
-        console.error(`Config not found at ${explicitConfig}.`);
+        error(`Config not found at ${explicitConfig}.`);
         process.exitCode = 1;
         return;
       }
@@ -90,26 +143,40 @@ export const registerDaemonCommand = (program: Command): void => {
       const projectRoot = resolveProjectRoot(config, cwd, configPath);
 
       if (!configPath) {
-        console.log("No config found. Using defaults from current directory.");
+        warn("No config found. Using defaults from current directory.");
       }
 
-      const daemon = new WeldrDaemon({ projectRoot, config });
+      const daemon = new WeldrDaemon({
+        projectRoot,
+        config,
+        logger: createDaemonLogger()
+      });
 
       try {
         await daemon.start();
-      } catch (error) {
+      } catch (err) {
         const message =
-          error instanceof Error
-            ? error.message
+          err instanceof Error
+            ? err.message
             : "Unable to start WELDR daemon.";
-        console.error(message);
+        error(message);
         process.exitCode = 1;
         return;
       }
 
-      console.log(
-        `WELDR daemon running. Watching ${projectRoot}. Press Ctrl+C to stop.`
-      );
+      let fileCount: number | undefined;
+      try {
+        fileCount = await countWatchedFiles(
+          projectRoot,
+          resolveIgnoredPatterns(config)
+        );
+      } catch {
+        fileCount = undefined;
+      }
+
+      const fileCountLabel =
+        typeof fileCount === "number" ? ` (${fileCount} files)` : "";
+      success(`Watching for changes in ${projectRoot}${fileCountLabel}`);
 
       let shuttingDown = false;
       const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
@@ -117,16 +184,16 @@ export const registerDaemonCommand = (program: Command): void => {
           return;
         }
         shuttingDown = true;
-        console.log(`Received ${signal}. Shutting down...`);
+        warn(`Received ${signal}. Shutting down...`);
         try {
           await daemon.stop();
           process.exit(0);
-        } catch (error) {
+        } catch (err) {
           const message =
-            error instanceof Error
-              ? error.message
+            err instanceof Error
+              ? err.message
               : "Error while shutting down WELDR daemon.";
-          console.error(message);
+          error(message);
           process.exit(1);
         }
       };

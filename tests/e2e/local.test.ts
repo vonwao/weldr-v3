@@ -244,6 +244,8 @@ describe("E2E: Local workflow", () => {
 
     const mockLogger = {
       log: (msg: string) => logs.push(msg),
+      info: (msg: string) => logs.push(msg),
+      success: (msg: string) => logs.push(msg),
       warn: (msg: string) => logs.push(`WARN: ${msg}`),
       error: (msg: string) => logs.push(`ERROR: ${msg}`)
     };
@@ -514,6 +516,8 @@ describe("E2E: Local workflow", () => {
         config,
         logger: {
           log: (msg) => logs.push(msg),
+          info: (msg) => logs.push(msg),
+          success: (msg) => logs.push(msg),
           warn: (msg) => logs.push(`WARN: ${msg}`),
           error: (msg) => logs.push(`ERROR: ${msg}`)
         }
@@ -543,7 +547,7 @@ describe("E2E: Local workflow", () => {
       expect(diffs).toHaveLength(0);
 
       // Check logs for auto-commit message
-      const commitLog = logs.find((l) => l.includes("Auto-committed"));
+      const commitLog = logs.find((l) => l.includes("Committed:"));
       expect(commitLog).toBeDefined();
 
       // Step 6: Make more changes

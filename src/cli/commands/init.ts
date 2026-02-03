@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import type { Command } from "commander";
 import { init as initJj } from "../../jj/init.js";
 import type { WeldrConfig } from "../../types/config.js";
+import { error, info, spinner, success } from "../utils/output.js";
 
 const DEFAULT_DEBOUNCE_MS = 5000;
 const DEFAULT_IGNORE_PATTERNS = [
@@ -91,6 +92,7 @@ export const registerInitCommand = (program: Command): void => {
     .description("Initialize a WELDR project in the current directory")
     .action(async () => {
       const cwd = process.cwd();
+      const spin = spinner("Initializing WELDR...");
 
       try {
         const initResult = await initJj(cwd, { colocate: true });
@@ -113,15 +115,19 @@ export const registerInitCommand = (program: Command): void => {
           initResult.colocated
         );
 
+        spin.stop();
+        success("Initialization complete.");
+
         for (const line of summary) {
-          console.log(line);
+          info(line);
         }
-      } catch (error) {
+      } catch (err) {
+        spin.stop();
         const message =
-          error instanceof Error
-            ? error.message
+          err instanceof Error
+            ? err.message
             : "Unknown error while initializing WELDR.";
-        console.error(message);
+        error(message);
         process.exitCode = 1;
       }
     });

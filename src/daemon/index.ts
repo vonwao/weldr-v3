@@ -1,3 +1,4 @@
+import { relative } from "node:path";
 import { FileWatcher } from "../watcher/FileWatcher.js";
 import { JjClient } from "../jj/JjClient.js";
 import { DaemonSyncIntegration } from "./sync-integration.js";
@@ -5,7 +6,13 @@ import type { WeldrConfig } from "../types/config.js";
 import type { FileChange } from "../types/events.js";
 import type { Commit } from "../jj/types.js";
 
-export type DaemonLogger = Pick<Console, "log" | "warn" | "error">;
+export interface DaemonLogger {
+  log: (message: string) => void;
+  info: (message: string) => void;
+  success: (message: string) => void;
+  warn: (message: string) => void;
+  error: (message: string) => void;
+}
 
 export interface WeldrDaemonOptions {
   projectRoot: string;
@@ -41,7 +48,14 @@ export class WeldrDaemon {
   constructor(options: WeldrDaemonOptions) {
     this.projectRoot = options.projectRoot;
     this.jjClient = options.jjClient ?? new JjClient(this.projectRoot);
-    this.logger = options.logger ?? console;
+    const defaultLogger: DaemonLogger = {
+      log: (message) => console.log(message),
+      info: (message) => console.log(message),
+      success: (message) => console.log(message),
+      warn: (message) => console.warn(message),
+      error: (message) => console.error(message)
+    };
+    this.logger = options.logger ?? defaultLogger;
     this.watcher =
       options.watcher ??
       new FileWatcher(this.projectRoot, {
@@ -93,7 +107,7 @@ export class WeldrDaemon {
     this.running = false;
   }
 
-  private handleChanges(_changes: FileChange[]): void {
+  private handleChanges(changes: FileChange[]): void {
     if (this.shuttingDown) {
       return;
     }
@@ -101,6 +115,11 @@ export class WeldrDaemon {
     if (this.ignoreWatcherEvents) {
       this.pendingChangesWhilePaused = true;
       return;
+    }
+
+    for (const change of changes) {
+      const displayPath = this.formatChangePath(change.path);
+      this.logger.info(`● Change detected: ${displayPath}`);
     }
 
     this.commitPending = true;
@@ -138,7 +157,7 @@ export class WeldrDaemon {
 
       const diffs = await this.jjClient.diff();
       if (diffs.length === 0) {
-        this.logger.log("No changes to commit.");
+        this.logger.info("No changes to commit.");
         return null;
       }
 
@@ -146,9 +165,9 @@ export class WeldrDaemon {
       const result = await this.jjClient.commit(message);
       const commitLabel = result.commit.changeId || result.commit.commitId;
 
-      this.logger.log(
-        `Auto-committed ${diffs.length} file(s) as ${commitLabel}.`
-      );
+      const changeLabel =
+        diffs.length === 1 ? "1 file changed" : `${diffs.length} files changed`;
+      this.logger.success(`Committed: "${changeLabel}" (${commitLabel})`);
       return result.commit;
     } catch (error) {
       const message =
@@ -159,6 +178,14 @@ export class WeldrDaemon {
     }
 
     return null;
+  }
+
+  private formatChangePath(path: string): string {
+    const relativePath = relative(this.projectRoot, path);
+    if (!relativePath || relativePath.startsWith("..")) {
+      return path;
+    }
+    return relativePath;
   }
 
   private async runWithChangeHandlingPaused<T>(

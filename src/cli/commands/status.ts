@@ -1,9 +1,11 @@
 import { readFile, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import chalk from "chalk";
 import type { Command } from "commander";
 import { JjClient } from "../../jj/JjClient.js";
 import type { WeldrConfig } from "../../types/config.js";
 import type { SyncStatus } from "../../types/events.js";
+import { error } from "../utils/output.js";
 
 const CONFIG_DIR = ".weldr";
 const CONFIG_FILE = "config.json";
@@ -107,6 +109,55 @@ const formatLastSyncTime = (value?: string): string => {
   return parsed.toISOString();
 };
 
+const formatJjStatus = (status: string): string => {
+  switch (status) {
+    case "clean":
+      return chalk.green("clean");
+    case "dirty":
+      return chalk.yellow("dirty");
+    case "conflicts":
+      return chalk.red("conflicts");
+    case "not-initialized":
+      return chalk.red("not initialized");
+    default:
+      return chalk.gray(status);
+  }
+};
+
+const formatSyncStatus = (status: SyncStatus | string): string => {
+  switch (status) {
+    case "connected":
+      return chalk.green("connected");
+    case "syncing":
+      return chalk.yellow("syncing");
+    case "disconnected":
+      return chalk.red("disconnected");
+    default:
+      return chalk.gray(status);
+  }
+};
+
+const formatPendingChanges = (count: number): string => {
+  if (count === 0) {
+    return chalk.green("0");
+  }
+  return chalk.yellow(String(count));
+};
+
+const formatLastSync = (value: string): string => {
+  if (value === "never") {
+    return chalk.gray(value);
+  }
+  return chalk.cyan(value);
+};
+
+const renderStatusTable = (rows: Array<[string, string]>): string => {
+  const labelWidth = Math.max(...rows.map(([label]) => label.length));
+  return rows
+    .map(([label, value]) => `${chalk.bold(label.padEnd(labelWidth))}  ${value}`)
+    .join("\n");
+};
+
 export const registerStatusCommand = (program: Command): void => {
   program
     .command("status")
@@ -139,12 +190,12 @@ export const registerStatusCommand = (program: Command): void => {
           jjStatusLabel = status;
           pendingChanges = diffs.length;
         }
-      } catch (error) {
+      } catch (err) {
         const message =
-          error instanceof Error
-            ? error.message
+          err instanceof Error
+            ? err.message
             : "Unknown error while checking jj status.";
-        console.error(message);
+        error(message);
         process.exitCode = 1;
       }
 
@@ -157,9 +208,13 @@ export const registerStatusCommand = (program: Command): void => {
       const syncStatus = state?.sync?.status ?? "disconnected";
       const lastSyncTime = formatLastSyncTime(state?.sync?.lastSyncTime);
 
-      console.log(`JJ status: ${jjStatusLabel}`);
-      console.log(`Sync status: ${syncStatus}`);
-      console.log(`Pending changes: ${pendingChanges}`);
-      console.log(`Last sync: ${lastSyncTime}`);
+      const table = renderStatusTable([
+        ["JJ status", formatJjStatus(jjStatusLabel)],
+        ["Sync status", formatSyncStatus(syncStatus)],
+        ["Pending changes", formatPendingChanges(pendingChanges)],
+        ["Last sync", formatLastSync(lastSyncTime)]
+      ]);
+
+      console.log(table);
     });
 };
