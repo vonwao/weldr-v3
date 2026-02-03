@@ -14,15 +14,18 @@ const makeResult = (
 
 describe("jj init", () => {
   it("returns already-initialized when jj root succeeds", async () => {
-    const runner = vi.fn<CommandRunner>(async (command, args) => {
-      if (command === "jj" && args[0] === "root") {
-        return makeResult("/repo\n");
+    const runner = vi.fn<Parameters<CommandRunner>, ReturnType<CommandRunner>>(
+      async (command, args, _options) => {
+        void _options;
+        if (command === "jj" && args[0] === "root") {
+          return makeResult("/repo\n");
+        }
+        if (command === "jj" && args[0] === "git") {
+          return makeResult("Workspace is currently colocated with Git.\n");
+        }
+        throw new Error(`Unexpected command: ${command} ${args.join(" ")}`);
       }
-      if (command === "jj" && args[0] === "git") {
-        return makeResult("Workspace is currently colocated with Git.\n");
-      }
-      throw new Error(`Unexpected command: ${command} ${args.join(" ")}`);
-    });
+    );
 
     const result = await init("/repo", { runner });
 
@@ -32,15 +35,18 @@ describe("jj init", () => {
   });
 
   it("offers colocation when a git repo is detected", async () => {
-    const runner = vi.fn<CommandRunner>(async (command, args) => {
-      if (command === "jj" && args[0] === "root") {
-        return makeResult("", 1);
+    const runner = vi.fn<Parameters<CommandRunner>, ReturnType<CommandRunner>>(
+      async (command, args, _options) => {
+        void _options;
+        if (command === "jj" && args[0] === "root") {
+          return makeResult("", 1);
+        }
+        if (command === "git" && args[0] === "rev-parse") {
+          return makeResult("/repo\n");
+        }
+        throw new Error(`Unexpected command: ${command} ${args.join(" ")}`);
       }
-      if (command === "git" && args[0] === "rev-parse") {
-        return makeResult("/repo\n");
-      }
-      throw new Error(`Unexpected command: ${command} ${args.join(" ")}`);
-    });
+    );
 
     const result = await init("/repo/sub", { runner });
 
@@ -56,19 +62,22 @@ describe("jj init", () => {
 
   it("initializes with colocation when requested", async () => {
     let rootCalls = 0;
-    const runner = vi.fn<CommandRunner>(async (command, args) => {
-      if (command === "jj" && args[0] === "root") {
-        rootCalls += 1;
-        return rootCalls === 1 ? makeResult("", 1) : makeResult("/repo\n");
+    const runner = vi.fn<Parameters<CommandRunner>, ReturnType<CommandRunner>>(
+      async (command, args, _options) => {
+        void _options;
+        if (command === "jj" && args[0] === "root") {
+          rootCalls += 1;
+          return rootCalls === 1 ? makeResult("", 1) : makeResult("/repo\n");
+        }
+        if (command === "git" && args[0] === "rev-parse") {
+          return makeResult("/repo\n");
+        }
+        if (command === "jj" && args[0] === "git" && args[1] === "init") {
+          return makeResult();
+        }
+        throw new Error(`Unexpected command: ${command} ${args.join(" ")}`);
       }
-      if (command === "git" && args[0] === "rev-parse") {
-        return makeResult("/repo\n");
-      }
-      if (command === "jj" && args[0] === "git" && args[1] === "init") {
-        return makeResult();
-      }
-      throw new Error(`Unexpected command: ${command} ${args.join(" ")}`);
-    });
+    );
 
     const result = await init("/repo", { runner, colocate: true });
 
@@ -83,19 +92,22 @@ describe("jj init", () => {
 
   it("initializes without colocation when requested", async () => {
     let rootCalls = 0;
-    const runner = vi.fn<CommandRunner>(async (command, args) => {
-      if (command === "jj" && args[0] === "root") {
-        rootCalls += 1;
-        return rootCalls === 1 ? makeResult("", 1) : makeResult("/repo\n");
+    const runner = vi.fn<Parameters<CommandRunner>, ReturnType<CommandRunner>>(
+      async (command, args, _options) => {
+        void _options;
+        if (command === "jj" && args[0] === "root") {
+          rootCalls += 1;
+          return rootCalls === 1 ? makeResult("", 1) : makeResult("/repo\n");
+        }
+        if (command === "git" && args[0] === "rev-parse") {
+          return makeResult("", 1);
+        }
+        if (command === "jj" && args[0] === "git" && args[1] === "init") {
+          return makeResult();
+        }
+        throw new Error(`Unexpected command: ${command} ${args.join(" ")}`);
       }
-      if (command === "git" && args[0] === "rev-parse") {
-        return makeResult("", 1);
-      }
-      if (command === "jj" && args[0] === "git" && args[1] === "init") {
-        return makeResult();
-      }
-      throw new Error(`Unexpected command: ${command} ${args.join(" ")}`);
-    });
+    );
 
     const result = await init("/repo", { runner, colocate: false });
 

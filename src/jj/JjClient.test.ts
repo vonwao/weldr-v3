@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { JjClient } from "./JjClient.js";
+import { JjClient, type JjClientOptions } from "./JjClient.js";
 import type { Commit, JjExecResult } from "./types.js";
 
 const makeResult = (stdout = "", exitCode = 0, stderr = ""): JjExecResult => ({
@@ -8,14 +8,19 @@ const makeResult = (stdout = "", exitCode = 0, stderr = ""): JjExecResult => ({
   exitCode
 });
 
+type JjRunner = NonNullable<JjClientOptions["runner"]>;
+
 describe("JjClient", () => {
   it("reports conflicts when the working copy is conflicted", async () => {
-    const runner = vi.fn(async (args: string[]) => {
+    const runner = vi.fn<Parameters<JjRunner>, ReturnType<JjRunner>>(
+      async (args, _options) => {
+        void _options;
       if (args[0] === "log") {
         return makeResult("true\n");
       }
       throw new Error(`Unexpected command: ${args.join(" ")}`);
-    });
+      }
+    );
 
     const client = new JjClient("/repo", { runner });
     await expect(client.status()).resolves.toBe("conflicts");
@@ -23,7 +28,9 @@ describe("JjClient", () => {
   });
 
   it("reports dirty when there are working copy changes", async () => {
-    const runner = vi.fn(async (args: string[]) => {
+    const runner = vi.fn<Parameters<JjRunner>, ReturnType<JjRunner>>(
+      async (args, _options) => {
+        void _options;
       if (args[0] === "log") {
         return makeResult("false\n");
       }
@@ -31,14 +38,17 @@ describe("JjClient", () => {
         return makeResult("src/index.ts\n");
       }
       throw new Error(`Unexpected command: ${args.join(" ")}`);
-    });
+      }
+    );
 
     const client = new JjClient("/repo", { runner });
     await expect(client.status()).resolves.toBe("dirty");
   });
 
   it("reports clean when there are no changes", async () => {
-    const runner = vi.fn(async (args: string[]) => {
+    const runner = vi.fn<Parameters<JjRunner>, ReturnType<JjRunner>>(
+      async (args, _options) => {
+        void _options;
       if (args[0] === "log") {
         return makeResult("false\n");
       }
@@ -46,7 +56,8 @@ describe("JjClient", () => {
         return makeResult("\n");
       }
       throw new Error(`Unexpected command: ${args.join(" ")}`);
-    });
+      }
+    );
 
     const client = new JjClient("/repo", { runner });
     await expect(client.status()).resolves.toBe("clean");
@@ -70,7 +81,9 @@ describe("JjClient", () => {
       }
     };
 
-    const runner = vi.fn(async () => makeResult(`${JSON.stringify(commitJson)}\n`));
+    const runner = vi.fn<Parameters<JjRunner>, ReturnType<JjRunner>>(async () =>
+      makeResult(`${JSON.stringify(commitJson)}\n`)
+    );
     const client = new JjClient("/repo", { runner });
 
     const commits = await client.log(1);
@@ -105,7 +118,7 @@ describe("JjClient", () => {
   });
 
   it("parses diff output into file diffs", async () => {
-    const runner = vi.fn(async () =>
+    const runner = vi.fn<Parameters<JjRunner>, ReturnType<JjRunner>>(async () =>
       makeResult("a.txt\tadded\nb.txt\tmodified\nc.txt\tweird\n")
     );
 
@@ -135,7 +148,9 @@ describe("JjClient", () => {
       }
     };
 
-    const runner = vi.fn(async (args: string[]) => {
+    const runner = vi.fn<Parameters<JjRunner>, ReturnType<JjRunner>>(
+      async (args, _options) => {
+        void _options;
       if (args[0] === "commit") {
         return makeResult();
       }
@@ -143,7 +158,8 @@ describe("JjClient", () => {
         return makeResult(`${JSON.stringify(commitJson)}\n`);
       }
       throw new Error(`Unexpected command: ${args.join(" ")}`);
-    });
+      }
+    );
 
     const client = new JjClient("/repo", { runner });
     const result = await client.commit("Message");
@@ -153,11 +169,15 @@ describe("JjClient", () => {
   });
 
   it("checks if a directory is a jj repo", async () => {
-    const runner = vi.fn(async () => makeResult("", 0));
+    const runner = vi.fn<Parameters<JjRunner>, ReturnType<JjRunner>>(async () =>
+      makeResult("", 0)
+    );
     const client = new JjClient("/repo", { runner });
     await expect(client.isJjRepo()).resolves.toBe(true);
 
-    const failureRunner = vi.fn(async () => makeResult("", 1));
+    const failureRunner = vi.fn<Parameters<JjRunner>, ReturnType<JjRunner>>(
+      async () => makeResult("", 1)
+    );
     const otherClient = new JjClient("/repo", { runner: failureRunner });
     await expect(otherClient.isJjRepo()).resolves.toBe(false);
   });
