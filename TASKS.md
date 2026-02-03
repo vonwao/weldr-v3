@@ -4,6 +4,7 @@ Local agent + jj + cloud sync for team collaboration.
 
 ## 🏁 Milestone 1: Project Foundation
 
+
 ### T2: Core types and interfaces @codex
 **Depends:** T1
 **Artifacts:** src/types/index.ts, src/types/events.ts, src/types/config.ts
@@ -276,5 +277,9 @@ Test two clients syncing through mock server:
 ---
 
 ## In Progress
+
 ## Done
+
+### T1: Project scaffolding @codex ✅
+**Completed:** 2026-02-03 | Commit: see git log
 
