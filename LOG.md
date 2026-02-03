@@ -10,3 +10,4 @@ Completion history for weldr-v3
 - **T4**: Watcher integration tests ✅ `f97700d` @ 17:00
 - **T5**: Research jj programmatic API ✅ `10fc0af` @ 2026-02-03 13:13
 - **T5**: Research jj programmatic API ✅ `2021e7b` @ 2026-02-03 13:50
+- **T6**: JjClient class ✅ `642f4e3` @ 2026-02-03 14:00

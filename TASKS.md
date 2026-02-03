@@ -85,7 +85,7 @@ Figure out how to use jj from Node.js:
 
 Document findings with code examples.
 
-### T6: JjClient class @codex
+### T6: JjClient class @codex ✅ (done: 2026-02-03, 642f4e3)
 **Depends:** T5
 **Artifacts:** src/jj/JjClient.ts, src/jj/types.ts, src/jj/JjClient.test.ts
 **Commit:** `feat: jj client wrapper`

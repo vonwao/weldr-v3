@@ -4,9 +4,10 @@
     "T2",
     "T3",
     "T4",
-    "T5"
+    "T5",
+    "T6"
   ],
-  "inProgress": "T6",
+  "inProgress": null,
   "log": [
     {
       "taskId": "T1",
@@ -37,6 +38,11 @@
       "taskId": "T5",
       "timestamp": "2026-02-03T18:50:30Z",
       "commit": "2021e7b"
+    },
+    {
+      "taskId": "T6",
+      "timestamp": "2026-02-03T19:00:30Z",
+      "commit": "642f4e3"
     }
   ]
 }
