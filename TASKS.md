@@ -5,20 +5,6 @@ Local agent + jj + cloud sync for team collaboration.
 ## 🏁 Milestone 1: Project Foundation
 
 
-### T2: Core types and interfaces @codex
-**Depends:** T1
-**Artifacts:** src/types/index.ts, src/types/events.ts, src/types/config.ts
-**Commit:** `feat: core type definitions`
-
-Define TypeScript types:
-- WeldrConfig (project config)
-- FileChange (add/modify/delete events)
-- SyncStatus (connected/disconnected/syncing)
-- JjStatus (clean/dirty/conflicts)
-
----
-🎯 **Milestone 1 complete:** Project structure ready, types defined
-
 ## 🏁 Milestone 2: File Watching
 
 ### T3: FileWatcher class @codex
@@ -277,6 +263,9 @@ Test two clients syncing through mock server:
 ---
 
 ## In Progress
+
+### T2: Core types and interfaces @codex
+**Started:** 2026-02-03 12:14
 
 ## Done
 
