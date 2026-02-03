@@ -7,23 +7,6 @@ Local agent + jj + cloud sync for team collaboration.
 
 ## 🏁 Milestone 2: File Watching
 
-### T3: FileWatcher class @codex
-**Depends:** T2
-**Artifacts:** src/watcher/FileWatcher.ts, src/watcher/FileWatcher.test.ts
-**Commit:** `feat: file watcher with debouncing`
-
-Create FileWatcher using chokidar:
-- Watch project directory recursively
-- Debounce changes (configurable, default 5s)
-- Ignore patterns: node_modules, .git, .jj, dist
-- Emit events: FileChange[]
-- Methods: start(), stop(), onChanges(callback)
-
-Include tests for:
-- Detecting file add/change/delete
-- Debouncing (multiple rapid changes → single event)
-- Ignore patterns working
-
 ### T4: Watcher integration tests @codex
 **Depends:** T3
 **Artifacts:** src/watcher/FileWatcher.integration.test.ts
@@ -264,10 +247,13 @@ Test two clients syncing through mock server:
 
 ## In Progress
 
-### T2: Core types and interfaces @codex
-**Started:** 2026-02-03 12:14
+### T3: FileWatcher class @codex
+**Started:** 2026-02-03 12:16
 
 ## Done
+
+### T2: Core types and interfaces @codex ✅
+**Completed:** 2026-02-03 | Commit: d63585d
 
 ### T1: Project scaffolding @codex ✅
 **Completed:** 2026-02-03 | Commit: see git log
