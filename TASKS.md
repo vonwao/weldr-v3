@@ -101,7 +101,7 @@ Implement JjClient based on research:
 
 Use JSON output where available. Parse text output otherwise.
 
-### T7: jj init and colocate handling @codex
+### T7: jj init and colocate handling @codex ✅ (done: 2026-02-03, 8d2f04b)
 **Depends:** T6
 **Artifacts:** src/jj/init.ts
 **Commit:** `feat: jj init with colocate support`
