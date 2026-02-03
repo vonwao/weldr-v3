@@ -1,6 +1,6 @@
 import { relative } from "node:path";
 import { FileWatcher } from "../watcher/FileWatcher.js";
-import { JjClient } from "../jj/JjClient.js";
+import { JjClient, JjCommandError } from "../jj/JjClient.js";
 import { DaemonSyncIntegration } from "./sync-integration.js";
 import type { WeldrConfig } from "../types/config.js";
 import type { FileChange } from "../types/events.js";
@@ -170,11 +170,24 @@ export class WeldrDaemon {
       this.logger.success(`Committed: "${changeLabel}" (${commitLabel})`);
       return result.commit;
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Unknown error while creating auto-commit.";
-      this.logger.error(message);
+      if (error instanceof JjCommandError) {
+        this.logger.error("jj command failed");
+        const details =
+          error.result.stderr.trim() || error.result.stdout.trim();
+        if (details.length > 0) {
+          for (const line of details.split(/\r?\n/)) {
+            if (line.length > 0) {
+              this.logger.error(`  ${line}`);
+            }
+          }
+        }
+      } else {
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Unknown error while creating auto-commit.";
+        this.logger.error(message);
+      }
     }
 
     return null;

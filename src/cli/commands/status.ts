@@ -5,7 +5,8 @@ import type { Command } from "commander";
 import { JjClient } from "../../jj/JjClient.js";
 import type { WeldrConfig } from "../../types/config.js";
 import type { SyncStatus } from "../../types/events.js";
-import { error } from "../utils/output.js";
+import { handleCliError } from "../utils/errors.js";
+import { detail, setVerbose, warn } from "../utils/output.js";
 
 const CONFIG_DIR = ".weldr";
 const CONFIG_FILE = "config.json";
@@ -164,57 +165,65 @@ export const registerStatusCommand = (program: Command): void => {
     .description("Show WELDR repository and sync status")
     .action(async () => {
       const cwd = process.cwd();
-      const options = program.opts<{ config?: string }>();
-      const explicitConfig = options.config
-        ? resolve(options.config)
-        : undefined;
-      const configPath = explicitConfig ?? (await findConfigPath(cwd));
-      const config = configPath
-        ? await readJsonFile<WeldrConfig>(configPath)
-        : undefined;
-      const projectRoot = resolveProjectRoot(config, cwd, configPath);
-
-      const jjClient = new JjClient(projectRoot);
-      let jjStatusLabel = "unknown";
-      let pendingChanges = 0;
-
+      const options = program.opts<{ config?: string; verbose?: boolean }>();
+      setVerbose(Boolean(options.verbose));
       try {
-        const isRepo = await jjClient.isJjRepo();
-        if (!isRepo) {
-          jjStatusLabel = "not-initialized";
-        } else {
-          const [status, diffs] = await Promise.all([
-            jjClient.status(),
-            jjClient.diff()
-          ]);
-          jjStatusLabel = status;
-          pendingChanges = diffs.length;
+        const explicitConfig = options.config
+          ? resolve(options.config)
+          : undefined;
+        const configPath = explicitConfig ?? (await findConfigPath(cwd));
+        const config = configPath
+          ? await readJsonFile<WeldrConfig>(configPath)
+          : undefined;
+        const projectRoot = resolveProjectRoot(config, cwd, configPath);
+
+        const jjClient = new JjClient(projectRoot);
+        let jjStatusLabel = "unknown";
+        let pendingChanges = 0;
+
+        try {
+          const isRepo = await jjClient.isJjRepo();
+          if (!isRepo) {
+            jjStatusLabel = "not-initialized";
+          } else {
+            const [status, diffs] = await Promise.all([
+              jjClient.status(),
+              jjClient.diff()
+            ]);
+            jjStatusLabel = status;
+            pendingChanges = diffs.length;
+          }
+        } catch (err) {
+          handleCliError(err, { suggestInit: true });
+          process.exitCode = 1;
+          return;
+        }
+
+        const statePath = configPath
+          ? join(dirname(configPath), STATE_FILE)
+          : await findStatePath(cwd);
+        const state = statePath
+          ? await readJsonFile<WeldrState>(statePath)
+          : undefined;
+        const syncStatus = state?.sync?.status ?? "disconnected";
+        const lastSyncTime = formatLastSyncTime(state?.sync?.lastSyncTime);
+
+        const table = renderStatusTable([
+          ["JJ status", formatJjStatus(jjStatusLabel)],
+          ["Sync status", formatSyncStatus(syncStatus)],
+          ["Pending changes", formatPendingChanges(pendingChanges)],
+          ["Last sync", formatLastSync(lastSyncTime)]
+        ]);
+
+        console.log(table);
+
+        if (jjStatusLabel === "not-initialized") {
+          warn("jj repository not found.");
+          detail("Run `weldr init` to initialize this directory.");
         }
       } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unknown error while checking jj status.";
-        error(message);
+        handleCliError(err, { suggestInit: true });
         process.exitCode = 1;
       }
-
-      const statePath = configPath
-        ? join(dirname(configPath), STATE_FILE)
-        : await findStatePath(cwd);
-      const state = statePath
-        ? await readJsonFile<WeldrState>(statePath)
-        : undefined;
-      const syncStatus = state?.sync?.status ?? "disconnected";
-      const lastSyncTime = formatLastSyncTime(state?.sync?.lastSyncTime);
-
-      const table = renderStatusTable([
-        ["JJ status", formatJjStatus(jjStatusLabel)],
-        ["Sync status", formatSyncStatus(syncStatus)],
-        ["Pending changes", formatPendingChanges(pendingChanges)],
-        ["Last sync", formatLastSync(lastSyncTime)]
-      ]);
-
-      console.log(table);
     });
 };

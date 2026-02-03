@@ -3,9 +3,12 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import chokidar from "chokidar";
 import type { Command } from "commander";
 import { WeldrDaemon } from "../../daemon/index.js";
+import { JjClient } from "../../jj/JjClient.js";
 import type { WeldrConfig } from "../../types/config.js";
 import type { DaemonLogger } from "../../daemon/index.js";
-import { error, info, success, warn } from "../utils/output.js";
+import { handleCliError } from "../utils/errors.js";
+import { checkJjInstalled, checkNodeVersion, checkWritePermissions } from "../utils/prerequisites.js";
+import { detail, error, info, setVerbose, success, warn } from "../utils/output.js";
 
 const CONFIG_DIR = ".weldr";
 const CONFIG_FILE = "config.json";
@@ -125,84 +128,97 @@ export const registerDaemonCommand = (program: Command): void => {
     .description("Run the WELDR file watcher and auto-commit changes")
     .action(async () => {
       const cwd = process.cwd();
-      const options = program.opts<{ config?: string }>();
-      const explicitConfig = options.config
-        ? resolve(options.config)
-        : undefined;
-
-      if (explicitConfig && !(await fileExists(explicitConfig))) {
-        error(`Config not found at ${explicitConfig}.`);
-        process.exitCode = 1;
-        return;
-      }
-
-      const configPath = explicitConfig ?? (await findConfigPath(cwd));
-      const config = configPath
-        ? await readJsonFile<WeldrConfig>(configPath)
-        : undefined;
-      const projectRoot = resolveProjectRoot(config, cwd, configPath);
-
-      if (!configPath) {
-        warn("No config found. Using defaults from current directory.");
-      }
-
-      const daemon = new WeldrDaemon({
-        projectRoot,
-        config,
-        logger: createDaemonLogger()
-      });
+      const options = program.opts<{ config?: string; verbose?: boolean }>();
+      setVerbose(Boolean(options.verbose));
 
       try {
-        await daemon.start();
-      } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to start WELDR daemon.";
-        error(message);
-        process.exitCode = 1;
-        return;
-      }
+        checkNodeVersion();
+        await checkJjInstalled();
 
-      let fileCount: number | undefined;
-      try {
-        fileCount = await countWatchedFiles(
-          projectRoot,
-          resolveIgnoredPatterns(config)
-        );
-      } catch {
-        fileCount = undefined;
-      }
+        const explicitConfig = options.config
+          ? resolve(options.config)
+          : undefined;
 
-      const fileCountLabel =
-        typeof fileCount === "number" ? ` (${fileCount} files)` : "";
-      success(`Watching for changes in ${projectRoot}${fileCountLabel}`);
-
-      let shuttingDown = false;
-      const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
-        if (shuttingDown) {
+        if (explicitConfig && !(await fileExists(explicitConfig))) {
+          error(`Config not found at ${explicitConfig}.`);
+          process.exitCode = 1;
           return;
         }
-        shuttingDown = true;
-        warn(`Received ${signal}. Shutting down...`);
-        try {
-          await daemon.stop();
-          process.exit(0);
-        } catch (err) {
-          const message =
-            err instanceof Error
-              ? err.message
-              : "Error while shutting down WELDR daemon.";
-          error(message);
-          process.exit(1);
-        }
-      };
 
-      process.on("SIGINT", () => {
-        void shutdown("SIGINT");
-      });
-      process.on("SIGTERM", () => {
-        void shutdown("SIGTERM");
-      });
+        const configPath = explicitConfig ?? (await findConfigPath(cwd));
+        const config = configPath
+          ? await readJsonFile<WeldrConfig>(configPath)
+          : undefined;
+        const projectRoot = resolveProjectRoot(config, cwd, configPath);
+
+        if (!configPath) {
+          warn("No config found. Using defaults from current directory.");
+        }
+
+        await checkWritePermissions(projectRoot);
+
+        const jjClient = new JjClient(projectRoot);
+        const isRepo = await jjClient.isJjRepo();
+        if (!isRepo) {
+          error(`jj repository not found at ${projectRoot}`);
+          detail("Run `weldr init` to initialize this directory.");
+          process.exitCode = 1;
+          return;
+        }
+
+        const daemon = new WeldrDaemon({
+          projectRoot,
+          config,
+          logger: createDaemonLogger()
+        });
+
+        try {
+          await daemon.start();
+        } catch (err) {
+          handleCliError(err, { suggestInit: true });
+          process.exitCode = 1;
+          return;
+        }
+
+        let fileCount: number | undefined;
+        try {
+          fileCount = await countWatchedFiles(
+            projectRoot,
+            resolveIgnoredPatterns(config)
+          );
+        } catch {
+          fileCount = undefined;
+        }
+
+        const fileCountLabel =
+          typeof fileCount === "number" ? ` (${fileCount} files)` : "";
+        success(`Watching for changes in ${projectRoot}${fileCountLabel}`);
+
+        let shuttingDown = false;
+        const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
+          if (shuttingDown) {
+            return;
+          }
+          shuttingDown = true;
+          warn(`Received ${signal}. Shutting down...`);
+          try {
+            await daemon.stop();
+            process.exit(0);
+          } catch (err) {
+            handleCliError(err);
+            process.exit(1);
+          }
+        };
+
+        process.on("SIGINT", () => {
+          void shutdown("SIGINT");
+        });
+        process.on("SIGTERM", () => {
+          void shutdown("SIGTERM");
+        });
+      } catch (err) {
+        handleCliError(err, { suggestInit: true });
+        process.exitCode = 1;
+      }
     });
 };
