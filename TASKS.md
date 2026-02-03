@@ -4,8 +4,69 @@ Local agent + jj + cloud sync for team collaboration.
 
 ## 🏁 Milestone 1: Project Foundation
 
+### T1: Project scaffolding @codex ✅ (done: 2026-02-03, 1770d6e)
+**Depends:** (none)
+**Artifacts:** package.json, tsconfig.json, src/, vitest.config.ts
+**Commit:** `chore: initialize weldr-v3 project`
+
+Set up a TypeScript Node.js project:
+- package.json with: typescript, vitest, chokidar, commander, ws
+- tsconfig.json for Node.js (ES modules)
+- src/ directory structure:
+  - src/cli/
+  - src/watcher/
+  - src/jj/
+  - src/sync/
+  - src/types/
+- vitest.config.ts
+- .gitignore (node_modules, dist, .jj internal stuff)
+
+### T2: Core types and interfaces @codex ✅ (done: 2026-02-03, d63585d)
+**Depends:** T1
+**Artifacts:** src/types/index.ts, src/types/events.ts, src/types/config.ts
+**Commit:** `feat: core type definitions`
+
+Define TypeScript types:
+- WeldrConfig (project config)
+- FileChange (add/modify/delete events)
+- SyncStatus (connected/disconnected/syncing)
+- JjStatus (clean/dirty/conflicts)
+
+---
+🎯 **Milestone 1 complete:** Project structure ready, types defined
 
 ## 🏁 Milestone 2: File Watching
+
+### T3: FileWatcher class @codex ✅ (done: 2026-02-03, 60960a1)
+**Depends:** T2
+**Artifacts:** src/watcher/FileWatcher.ts, src/watcher/FileWatcher.test.ts
+**Commit:** `feat: file watcher with debouncing`
+
+Create FileWatcher using chokidar:
+- Watch project directory recursively
+- Debounce changes (configurable, default 5s)
+- Ignore patterns: node_modules, .git, .jj, dist
+- Emit events: FileChange[]
+- Methods: start(), stop(), onChanges(callback)
+
+Include tests for:
+- Detecting file add/change/delete
+- Debouncing (multiple rapid changes → single event)
+- Ignore patterns working
+
+### T4: Watcher integration tests @codex ✅ (done: 2026-02-03, f97700d)
+**Depends:** T3
+**Artifacts:** src/watcher/FileWatcher.integration.test.ts
+**Commit:** `test: watcher integration tests`
+
+Integration tests that:
+- Create temp directory
+- Make actual file changes
+- Verify events are emitted correctly
+- Test debouncing with real timers
+
+---
+🎯 **Milestone 2 complete:** File watcher works reliably
 
 ## 🏁 Milestone 3: jj Integration
 
@@ -233,17 +294,5 @@ Test two clients syncing through mock server:
 
 ## In Progress
 
-### T4: Watcher integration tests @codex
-**Started:** 2026-02-03 12:31
-
 ## Done
-
-### T3: FileWatcher class @codex ✅
-**Completed:** 2026-02-03 | Commit: 60960a1
-
-### T2: Core types and interfaces @codex ✅
-**Completed:** 2026-02-03 | Commit: d63585d
-
-### T1: Project scaffolding @codex ✅
-**Completed:** 2026-02-03 | Commit: see git log
 

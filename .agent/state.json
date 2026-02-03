@@ -1,0 +1,10 @@
+{
+  "done": ["T1", "T2", "T3", "T4"],
+  "inProgress": null,
+  "log": [
+    {"taskId": "T1", "timestamp": "2026-02-03T15:30:00Z", "commit": "1770d6e"},
+    {"taskId": "T2", "timestamp": "2026-02-03T16:00:00Z", "commit": "d63585d"},
+    {"taskId": "T3", "timestamp": "2026-02-03T16:30:00Z", "commit": "60960a1"},
+    {"taskId": "T4", "timestamp": "2026-02-03T17:00:00Z", "commit": "f97700d"}
+  ]
+}
