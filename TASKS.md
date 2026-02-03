@@ -4,23 +4,6 @@ Local agent + jj + cloud sync for team collaboration.
 
 ## 🏁 Milestone 1: Project Foundation
 
-### T1: Project scaffolding @codex
-**Depends:** (none)
-**Artifacts:** package.json, tsconfig.json, src/, vitest.config.ts
-**Commit:** `chore: initialize weldr-v3 project`
-
-Set up a TypeScript Node.js project:
-- package.json with: typescript, vitest, chokidar, commander, ws
-- tsconfig.json for Node.js (ES modules)
-- src/ directory structure:
-  - src/cli/
-  - src/watcher/
-  - src/jj/
-  - src/sync/
-  - src/types/
-- vitest.config.ts
-- .gitignore (node_modules, dist, .jj internal stuff)
-
 ### T2: Core types and interfaces @codex
 **Depends:** T1
 **Artifacts:** src/types/index.ts, src/types/events.ts, src/types/config.ts
@@ -293,6 +276,9 @@ Test two clients syncing through mock server:
 ---
 
 ## In Progress
+
+### T1: Project scaffolding @codex
+**Started:** 2026-02-03 12:00
 
 ## Done
 
