@@ -117,7 +117,7 @@ Handle project initialization:
 
 ## 🏁 Milestone 4: CLI Foundation
 
-### T8: CLI structure with commander @codex
+### T8: CLI structure with commander @codex ✅ (done: 2026-02-03, ebc7f5e)
 **Depends:** T2
 **Artifacts:** src/cli/index.ts, src/cli/commands/index.ts
 **Commit:** `feat: CLI entry point`
@@ -128,7 +128,7 @@ Set up CLI using commander.js:
 - --version, --help working
 - Global options: --verbose, --config
 
-### T9: weldr init command @codex
+### T9: weldr init command @codex ✅ (done: 2026-02-03, d1110e6)
 **Depends:** T7, T8
 **Artifacts:** src/cli/commands/init.ts
 **Commit:** `feat: weldr init command`
@@ -138,7 +138,7 @@ Set up CLI using commander.js:
 - Create .weldr/config.json with defaults
 - Print success message with next steps
 
-### T10: weldr status command @codex
+### T10: weldr status command @codex ✅ (done: 2026-02-03, 89dd4ed)
 **Depends:** T6, T8
 **Artifacts:** src/cli/commands/status.ts
 **Commit:** `feat: weldr status command`
@@ -149,7 +149,7 @@ Set up CLI using commander.js:
 - Show pending changes count
 - Show last sync time
 
-### T11: weldr daemon command @codex
+### T11: weldr daemon command @codex ✅ (done: 2026-02-03, 8962397)
 **Depends:** T3, T6, T8
 **Artifacts:** src/cli/commands/daemon.ts, src/daemon/index.ts
 **Commit:** `feat: weldr daemon command`
@@ -165,7 +165,7 @@ Set up CLI using commander.js:
 
 ## 🏁 Milestone 5: Local Testing
 
-### T12: End-to-end local tests @claude
+### T12: End-to-end local tests @claude ✅ (done: 2026-02-03, ca2cdca)
 **Depends:** T9, T10, T11
 **Artifacts:** tests/e2e/local.test.ts
 **Commit:** `test: local e2e tests`
@@ -177,7 +177,7 @@ Integration tests for local workflow:
 4. Verify auto-commits happen
 5. weldr status shows correct state
 
-### T13: Documentation for local usage @claude [research]
+### T13: Documentation for local usage @claude [research] ✅ (done: 2026-02-03, f00ddf6)
 **Depends:** T11
 **Artifacts:** docs/LOCAL-USAGE.md, README.md
 **Commit:** `docs: local usage guide`
@@ -194,7 +194,7 @@ Document how to use weldr locally:
 
 ## 🏁 Milestone 6: Cloud Sync Protocol
 
-### T14: Design sync protocol @claude [research]
+### T14: Design sync protocol @claude [research] ✅ (done: 2026-02-03, b117362)
 **Depends:** T13
 **Artifacts:** docs/SYNC-PROTOCOL.md
 **Commit:** `docs: sync protocol design`
@@ -207,7 +207,7 @@ Design the sync protocol:
 - Conflict handling at protocol level
 - Reconnection strategy
 
-### T15: SyncClient class @codex
+### T15: SyncClient class @codex ✅ (done: 2026-02-03, 42e38b9)
 **Depends:** T14
 **Artifacts:** src/sync/SyncClient.ts, src/sync/types.ts, src/sync/SyncClient.test.ts
 **Commit:** `feat: sync client`
@@ -220,7 +220,7 @@ Implement SyncClient based on protocol design:
 - Automatic reconnection with backoff
 - Event emitter for status changes
 
-### T16: Integrate sync into daemon @codex
+### T16: Integrate sync into daemon @codex ✅ (done: 2026-02-03, 2ff45ba)
 **Depends:** T11, T15
 **Artifacts:** src/daemon/sync-integration.ts
 **Commit:** `feat: daemon sync integration`
@@ -235,7 +235,7 @@ Connect SyncClient to daemon:
 
 ## 🏁 Milestone 7: Mock Cloud Server
 
-### T17: Mock sync server @claude [use-subagents]
+### T17: Mock sync server @claude [use-subagents] ✅ (done: 2026-02-03, 8f4c898)
 **Depends:** T15
 **Artifacts:** src/server/index.ts, src/server/handlers.ts, src/server/store.ts
 **Commit:** `feat: mock sync server`
@@ -252,7 +252,7 @@ Build a simple WebSocket server for testing:
 - In-memory state store
 - Client tracking
 
-### T18: Multi-client sync test @claude
+### T18: Multi-client sync test @claude ✅ (done: 2026-02-03, 144f699)
 **Depends:** T16, T17
 **Artifacts:** tests/e2e/sync.test.ts
 **Commit:** `test: multi-client sync e2e`
@@ -268,24 +268,174 @@ Test two clients syncing through mock server:
 ---
 🎯 **Milestone 7 complete:** Basic sync working between clients
 
-## Future Milestones (Not Detailed Yet)
+## 🏁 Milestone 8: Shippable CLI
 
-## 🏁 Milestone 8: Conflict Handling
+### T19: Build system and packaging @codex
+**Depends:** T18
+**Artifacts:** package.json (modified), tsup.config.ts, src/cli/index.ts (modified)
+**Commit:** `chore: add build system and bin entry`
+
+Make weldr installable and runnable:
+
+1. Add tsup for building:
+   ```bash
+   pnpm add -D tsup
+   ```
+
+2. Add build script to package.json:
+   ```json
+   {
+     "scripts": {
+       "build": "tsup src/cli/index.ts --format esm --dts"
+     }
+   }
+   ```
+
+3. Add bin entry:
+   ```json
+   {
+     "bin": {
+       "weldr": "./dist/index.js"
+     }
+   }
+   ```
+
+4. Add shebang to CLI entry point:
+   ```typescript
+   #!/usr/bin/env node
+   ```
+
+5. Verify it works:
+   ```bash
+   pnpm build
+   pnpm link --global
+   weldr --help
+   ```
+
+### T20: Friendly CLI output @codex
+**Depends:** T19
+**Artifacts:** src/cli/utils/output.ts, src/cli/commands/*.ts (modified)
+**Commit:** `feat: friendly CLI output with colors and spinners`
+
+Add user-friendly output:
+
+1. Add ora for spinners and chalk for colors:
+   ```bash
+   pnpm add ora chalk
+   ```
+
+2. Create output utilities (src/cli/utils/output.ts):
+   - `info(msg)` - blue text
+   - `success(msg)` - green with ✓
+   - `error(msg)` - red with ✗
+   - `warn(msg)` - yellow with ⚠
+   - `spinner(msg)` - animated spinner
+
+3. Update commands:
+   - `weldr init` → spinner while initializing, success message
+   - `weldr daemon` → show "Watching for changes..." with file count
+   - `weldr status` → colored status table
+
+4. Daemon should show activity:
+   ```
+   ✓ Watching /path/to/project (23 files)
+   ● Change detected: src/index.ts
+   ● Change detected: src/utils.ts
+   ✓ Committed: "2 files changed" (abc123)
+   ```
+
+### T21: Error handling and prerequisites @codex
+**Depends:** T20
+**Artifacts:** src/cli/utils/prerequisites.ts, src/cli/commands/*.ts (modified)
+**Commit:** `feat: prerequisite checks and helpful errors`
+
+Handle errors gracefully:
+
+1. Create prerequisite checker (src/cli/utils/prerequisites.ts):
+   - `checkJjInstalled()` - verify jj is in PATH
+   - `checkNodeVersion()` - require Node 18+
+   - `checkWritePermissions(dir)` - can write to project dir
+
+2. Run checks on init/daemon start:
+   ```
+   ✗ jj is not installed
+     
+     Install jj: https://martinvonz.github.io/jj/latest/install/
+     
+     macOS:  brew install jj
+     Linux:  cargo install jj-cli
+   ```
+
+3. Handle common errors:
+   - Directory not a git/jj repo → suggest `weldr init`
+   - Permission denied → show which file/dir
+   - Port in use (for future server) → suggest different port
+   - jj command failed → show jj's error message
+
+4. Add `--verbose` flag for debug output
+
+### T22: Manual smoke test @claude
+**Depends:** T21
+**Artifacts:** docs/SMOKE-TEST.md
+**Commit:** `docs: smoke test checklist`
+
+Create and run smoke test checklist:
+
+1. Fresh install test:
+   ```bash
+   # In a temp directory
+   npm pack /path/to/weldr-v3
+   npm install -g weldr-v3-0.1.0.tgz
+   weldr --help
+   weldr --version
+   ```
+
+2. Init test:
+   ```bash
+   mkdir test-project && cd test-project
+   git init
+   weldr init
+   # Verify .weldr/ created
+   # Verify jj initialized (colocate)
+   ```
+
+3. Daemon test:
+   ```bash
+   weldr daemon &
+   echo "test" > test.txt
+   sleep 6
+   jj log  # Should show commit
+   ```
+
+4. Status test:
+   ```bash
+   weldr status
+   # Should show clean output
+   ```
+
+5. Document any issues found
+
+---
+🎯 **Milestone 8 complete:** CLI is installable, user-friendly, and tested
+
+## Future Milestones (Not Yet Detailed)
+
+## 🏁 Milestone 9: Conflict Handling
 - Detect jj conflicts
 - Surface in CLI
 - Resolution helpers
 
-## 🏁 Milestone 9: Real Cloud Service
+## 🏁 Milestone 10: Real Cloud Service
 - Persistent storage
 - Authentication
 - Project management
 
-## 🏁 Milestone 10: Web Dashboard
+## 🏁 Milestone 11: Web Dashboard
 - Project view
 - Team activity
 - Conflict resolution UI
 
-## 🏁 Milestone 11: AI Integration
+## 🏁 Milestone 12: AI Integration
 - Task queue
 - AI worker service
 - Review/accept/revert flow
