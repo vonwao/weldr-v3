@@ -8,3 +8,4 @@ Completion history for weldr-v3
 - **T2**: Core types and interfaces ✅ `d63585d` @ 16:00
 - **T3**: FileWatcher class ✅ `60960a1` @ 16:30
 - **T4**: Watcher integration tests ✅ `f97700d` @ 17:00
+- **T5**: Research jj programmatic API ✅ `10fc0af` @ 2026-02-03 13:13

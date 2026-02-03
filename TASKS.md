@@ -70,7 +70,7 @@ Integration tests that:
 
 ## 🏁 Milestone 3: jj Integration
 
-### T5: Research jj programmatic API @claude [research]
+### T5: Research jj programmatic API @claude [research] ✅ (done: 2026-02-03, 10fc0af)
 **Depends:** T1
 **Artifacts:** docs/JJ-API.md
 **Commit:** `docs: jj API research`
