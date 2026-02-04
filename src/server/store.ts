@@ -105,8 +105,16 @@ export class Store {
     const project = this.getOrCreateProject(projectId);
     project.subscribers.add(clientId);
     client.subscriptions.add(projectId);
+    // Don't update lastSeen here - we want to preserve the lastSeen from when the client was last active
+    // Only record the subscription relationship
     this.db?.upsertClient(clientId, client.userId, projectId);
-    this.db?.upsertClient(this.projectClientKey(client.userId, projectId), client.userId, projectId);
+    // For the userId::projectId key, preserve existing lastSeen if it exists
+    const existingLastSeen = this.db?.getClientLastSeen(this.projectClientKey(client.userId, projectId));
+    if (existingLastSeen === null) {
+      // First time subscribing - set lastSeen to now
+      this.db?.upsertClient(this.projectClientKey(client.userId, projectId), client.userId, projectId);
+    }
+    // If existingLastSeen exists, don't update it - we need to replay changes since that time
   }
 
   unsubscribeFromProject(clientId: string, projectId: string): void {

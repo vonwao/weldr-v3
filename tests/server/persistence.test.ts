@@ -15,16 +15,16 @@ import type {
 } from "../../src/sync/types.js";
 
 const AUTH_KEYS = [
-  "token-restart-a",
-  "token-restart-b",
-  "token-reconnect-a",
-  "token-reconnect-b",
-  "token-project1-a1",
-  "token-project1-a2",
-  "token-project2-b1",
-  "token-project2-b2",
-  "token-history-a",
-  "token-history-b"
+  "restarta-token",
+  "restartb-token",
+  "reconn-a-token",
+  "reconn-b-token",
+  "proj1-a1-token",
+  "proj1-a2-token",
+  "proj2-b1-token",
+  "proj2-b2-token",
+  "history1-token",
+  "history2-token"
 ];
 
 const TEST_RECONNECT: Partial<ReconnectConfig> = {
@@ -141,8 +141,8 @@ describe("Server persistence", () => {
       });
       await server.start();
 
-      await connectAndSubscribe(clientA, server.getUrl(), "token-restart-a", projectId);
-      await connectAndSubscribe(clientB, server.getUrl(), "token-restart-b", projectId);
+      await connectAndSubscribe(clientA, server.getUrl(), "restarta-token", projectId);
+      await connectAndSubscribe(clientB, server.getUrl(), "restartb-token", projectId);
       await delay(50);
 
       const initialChange = createTestChange({ description: "Before restart" });
@@ -231,8 +231,8 @@ describe("Server persistence", () => {
     try {
       await server.start();
 
-      await connectAndSubscribe(clientA, server.getUrl(), "token-reconnect-a", projectId);
-      await connectAndSubscribe(clientB, server.getUrl(), "token-reconnect-b", projectId);
+      await connectAndSubscribe(clientA, server.getUrl(), "reconn-a-token", projectId);
+      await connectAndSubscribe(clientB, server.getUrl(), "reconn-b-token", projectId);
       await delay(50);
 
       clientB.disconnect();
@@ -264,7 +264,7 @@ describe("Server persistence", () => {
       await waitForMessage<SyncResponse>(clientA, "sync_response");
 
       const authReconnect = waitForMessage<AuthOk>(clientB, "auth_ok");
-      clientB.connect(server.getUrl(), "token-reconnect-b");
+      clientB.connect(server.getUrl(), "reconn-b-token");
       await authReconnect;
 
       const pushPromise = waitForPushCount(clientB, projectId, 2, 4000);
@@ -304,10 +304,10 @@ describe("Server persistence", () => {
     try {
       await server.start();
 
-      await connectAndSubscribe(clientA1, server.getUrl(), "token-project1-a1", projectOne);
-      await connectAndSubscribe(clientA2, server.getUrl(), "token-project1-a2", projectOne);
-      await connectAndSubscribe(clientB1, server.getUrl(), "token-project2-b1", projectTwo);
-      await connectAndSubscribe(clientB2, server.getUrl(), "token-project2-b2", projectTwo);
+      await connectAndSubscribe(clientA1, server.getUrl(), "proj1-a1-token", projectOne);
+      await connectAndSubscribe(clientA2, server.getUrl(), "proj1-a2-token", projectOne);
+      await connectAndSubscribe(clientB1, server.getUrl(), "proj2-b1-token", projectTwo);
+      await connectAndSubscribe(clientB2, server.getUrl(), "proj2-b2-token", projectTwo);
       await delay(50);
 
       const projectOnePushes: SyncPush[] = [];
@@ -403,8 +403,8 @@ describe("Server persistence", () => {
     try {
       await server.start();
 
-      await connectAndSubscribe(clientA, server.getUrl(), "token-history-a", projectId);
-      await connectAndSubscribe(clientB, server.getUrl(), "token-history-b", projectId);
+      await connectAndSubscribe(clientA, server.getUrl(), "history1-token", projectId);
+      await connectAndSubscribe(clientB, server.getUrl(), "history2-token", projectId);
       await delay(50);
 
       clientB.disconnect();
@@ -429,7 +429,7 @@ describe("Server persistence", () => {
       await waitForMessage<SyncResponse>(clientA, "sync_response");
 
       const authReconnect = waitForMessage<AuthOk>(clientB, "auth_ok");
-      clientB.connect(server.getUrl(), "token-history-b");
+      clientB.connect(server.getUrl(), "history2-token");
       await authReconnect;
 
       const start = Date.now();

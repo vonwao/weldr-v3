@@ -81,6 +81,7 @@ describe("E2E: Multi-client sync", () => {
       port: serverPort,
       host: "localhost",
       auth: { keys: AUTH_KEYS },
+      dbPath: ":memory:",  // Use in-memory DB to avoid state leaking between tests
     });
     await server.start();
 
