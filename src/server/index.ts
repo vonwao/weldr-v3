@@ -3,11 +3,13 @@ import { URL } from "node:url";
 import { Store } from "./store.js";
 import { handleAuth, handleMessage, handleDisconnect } from "./handlers.js";
 import { ServerDatabase, DEFAULT_DB_PATH } from "./db.js";
+import { isTokenValid, resolveAuthKeys, type ServerAuthConfig } from "./auth.js";
 
 export interface MockServerOptions {
   port?: number;
   host?: string;
   dbPath?: string;
+  auth?: ServerAuthConfig;
 }
 
 export class MockSyncServer {
@@ -17,12 +19,14 @@ export class MockSyncServer {
   private port: number;
   private host: string;
   private dbPath: string;
+  private authKeys: string[];
 
   constructor(options: MockServerOptions = {}) {
     this.port = options.port ?? 8080;
     this.host = options.host ?? "localhost";
     this.dbPath = options.dbPath ?? process.env.WELDR_DB_PATH ?? DEFAULT_DB_PATH;
     this.store = new Store();
+    this.authKeys = resolveAuthKeys(options.auth);
   }
 
   start(): Promise<void> {
@@ -59,8 +63,8 @@ export class MockSyncServer {
   private handleConnection(socket: WebSocket, urlPath: string): void {
     const token = this.extractToken(urlPath);
 
-    if (!token) {
-      socket.close(4001, "Missing token");
+    if (!token || !isTokenValid(token, this.authKeys)) {
+      socket.close(4003, "Invalid token");
       return;
     }
 

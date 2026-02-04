@@ -10,6 +10,23 @@ import type {
   SyncResponse,
 } from "../../src/sync/types.js";
 
+const AUTH_KEYS = [
+  "token-bidirectional-a",
+  "token-bidirectional-b",
+  "token-client-a",
+  "token-client-b",
+  "token-early",
+  "token-late",
+  "token-offline-a",
+  "token-offline-b",
+  "token-rapid-a",
+  "token-rapid-b",
+  "token-unsub-a",
+  "token-unsub-b",
+  "token-verify-a",
+  "token-verify-b",
+];
+
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -60,7 +77,11 @@ describe("E2E: Multi-client sync", () => {
   beforeEach(async () => {
     // Use a random port to avoid conflicts
     serverPort = 9000 + Math.floor(Math.random() * 1000);
-    server = new MockSyncServer({ port: serverPort, host: "localhost" });
+    server = new MockSyncServer({
+      port: serverPort,
+      host: "localhost",
+      auth: { keys: AUTH_KEYS },
+    });
     await server.start();
 
     // Create two sync clients
