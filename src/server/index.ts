@@ -2,27 +2,36 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { URL } from "node:url";
 import { Store } from "./store.js";
 import { handleAuth, handleMessage, handleDisconnect } from "./handlers.js";
+import { ServerDatabase, DEFAULT_DB_PATH } from "./db.js";
 
 export interface MockServerOptions {
   port?: number;
   host?: string;
+  dbPath?: string;
 }
 
 export class MockSyncServer {
   private wss: WebSocketServer | null = null;
   private store: Store;
+  private db: ServerDatabase | null = null;
   private port: number;
   private host: string;
+  private dbPath: string;
 
   constructor(options: MockServerOptions = {}) {
     this.port = options.port ?? 8080;
     this.host = options.host ?? "localhost";
+    this.dbPath = options.dbPath ?? process.env.WELDR_DB_PATH ?? DEFAULT_DB_PATH;
     this.store = new Store();
   }
 
   start(): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
+        this.db = new ServerDatabase({ path: this.dbPath });
+        this.db.migrate();
+        this.store.attachDatabase(this.db);
+
         this.wss = new WebSocketServer({
           port: this.port,
           host: this.host,
@@ -98,6 +107,8 @@ export class MockSyncServer {
 
       this.wss.close(() => {
         this.store.clear();
+        this.db?.close();
+        this.db = null;
         this.wss = null;
         console.log("Mock sync server stopped");
         resolve();

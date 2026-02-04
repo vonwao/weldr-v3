@@ -81,6 +81,8 @@ export function handleMessage(
     return;
   }
 
+  store.touchClient(client.id);
+
   let message: SyncClientOutgoingMessage;
   try {
     message = JSON.parse(data) as SyncClientOutgoingMessage;

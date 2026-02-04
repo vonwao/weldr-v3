@@ -1,5 +1,6 @@
 import type { SyncChange } from "../sync/types.js";
 import type WebSocket from "ws";
+import type { ServerDatabase } from "./db.js";
 
 export interface ConnectedClient {
   id: string;
@@ -17,14 +18,35 @@ export interface ProjectState {
   subscribers: Set<string>;
 }
 
+export interface StoreOptions {
+  db?: ServerDatabase;
+}
+
 export class Store {
   private clients: Map<string, ConnectedClient> = new Map();
   private projects: Map<string, ProjectState> = new Map();
   private socketToClientId: Map<WebSocket, string> = new Map();
+  private db?: ServerDatabase;
+
+  constructor(options: StoreOptions = {}) {
+    this.db = options.db;
+    if (this.db) {
+      this.hydrateFromDatabase();
+    }
+  }
+
+  attachDatabase(db: ServerDatabase): void {
+    if (this.db) {
+      return;
+    }
+    this.db = db;
+    this.hydrateFromDatabase();
+  }
 
   addClient(client: ConnectedClient): void {
     this.clients.set(client.id, client);
     this.socketToClientId.set(client.socket, client.id);
+    this.db?.upsertClient(client.id, client.userId, null, client.connectedAt.getTime());
   }
 
   removeClient(clientId: string): void {
@@ -40,6 +62,7 @@ export class Store {
 
     this.socketToClientId.delete(client.socket);
     this.clients.delete(clientId);
+    this.db?.updateClientLastSeen(clientId);
   }
 
   getClient(clientId: string): ConnectedClient | undefined {
@@ -65,6 +88,7 @@ export class Store {
         subscribers: new Set(),
       };
       this.projects.set(projectId, project);
+      this.db?.ensureProject(projectId);
     }
     return project;
   }
@@ -80,6 +104,7 @@ export class Store {
     const project = this.getOrCreateProject(projectId);
     project.subscribers.add(clientId);
     client.subscriptions.add(projectId);
+    this.db?.upsertClient(clientId, client.userId, projectId);
   }
 
   unsubscribeFromProject(clientId: string, projectId: string): void {
@@ -98,6 +123,7 @@ export class Store {
     const project = this.getOrCreateProject(projectId);
     project.changes.push(change);
     project.headChangeId = change.change_id;
+    this.db?.recordChange(projectId, change);
   }
 
   getProjectSubscribers(projectId: string): ConnectedClient[] {
@@ -129,5 +155,44 @@ export class Store {
       projectCount: this.projects.size,
       totalChanges,
     };
+  }
+
+  touchClient(clientId: string): void {
+    this.db?.updateClientLastSeen(clientId);
+  }
+
+  private hydrateFromDatabase(): void {
+    if (!this.db) return;
+
+    const projects = this.db.listProjects();
+    for (const project of projects) {
+      const projectState: ProjectState = {
+        projectId: project.id,
+        changes: [],
+        headChangeId: project.head_change_id ?? null,
+        subscribers: new Set(),
+      };
+
+      const changeRows = this.db.listChanges(project.id);
+      for (const row of changeRows) {
+        if (!row.data) {
+          continue;
+        }
+
+        try {
+          const parsed = JSON.parse(row.data) as SyncChange;
+          projectState.changes.push(parsed);
+        } catch {
+          continue;
+        }
+      }
+
+      if (!projectState.headChangeId && projectState.changes.length > 0) {
+        projectState.headChangeId =
+          projectState.changes[projectState.changes.length - 1].change_id;
+      }
+
+      this.projects.set(project.id, projectState);
+    }
   }
 }
