@@ -422,7 +422,7 @@ Create and run smoke test checklist:
 
 Minimum viable cloud sync — enough for a small team to collaborate.
 
-### T23: SQLite schema and persistence layer @codex
+### T23: SQLite schema and persistence layer @codex ✅ (done: 2026-02-04, 39b3b8a)
 **Depends:** T18
 **Artifacts:** src/server/db.ts, src/server/schema.ts, src/server/migrations/
 **Commit:** `feat: SQLite persistence layer`
@@ -461,7 +461,7 @@ Add SQLite database for server state:
 3. Store db at `./weldr-server.db` or configurable path
 4. Initialize on server start
 
-### T24: Migrate handlers to use persistence @codex
+### T24: Migrate handlers to use persistence @codex ✅ (done: 2026-02-04, 313a077)
 **Depends:** T23
 **Artifacts:** src/server/handlers.ts (modified), src/server/store.ts (modified)
 **Commit:** `feat: persist changes to SQLite`
@@ -472,7 +472,7 @@ Update server handlers:
 3. On reconnect: send missed changes since last seen
 4. Keep in-memory store for active connections, SQLite for persistence
 
-### T25: API key authentication @codex
+### T25: API key authentication @codex ✅ (done: 2026-02-04, a363f30)
 **Depends:** T23
 **Artifacts:** src/server/auth.ts, src/server/index.ts (modified)
 **Commit:** `feat: API key authentication`
@@ -485,7 +485,7 @@ Add simple auth:
 
 Format: `ws://server:8080?token=abc123`
 
-### T26: `weldr server` CLI command @codex
+### T26: `weldr server` CLI command @codex ✅ (done: 2026-02-04, 66b837b)
 **Depends:** T24, T25
 **Artifacts:** src/cli/commands/server.ts, src/cli/index.ts (modified)
 **Commit:** `feat: weldr server command`

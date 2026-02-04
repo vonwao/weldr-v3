@@ -27,3 +27,9 @@ Completion history for weldr-v3
 - **T20**: Friendly CLI output ✅ `c04d588` @ 2026-02-03 17:11
 - **T21**: Error handling and prerequisites ✅ `897cb4a` @ 2026-02-03 17:24
 - **T22**: Manual smoke test ✅ `a8317a3` @ 2026-02-03 17:27
+
+## 2026-02-04
+- **T23**: SQLite schema and persistence layer ✅ `39b3b8a` @ 2026-02-04 15:18
+- **T24**: Migrate handlers to use persistence ✅ `313a077` @ 2026-02-04 15:29
+- **T25**: API key authentication ✅ `a363f30` @ 2026-02-04 15:33
+- **T26**: `weldr server` CLI command ✅ `66b837b` @ 2026-02-04 15:39
