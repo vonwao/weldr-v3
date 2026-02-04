@@ -31,6 +31,7 @@ program
       "Team + AI collaboration with automatic branch merging.",
   )
   .version(packageJson.version ?? "0.0.0")
+  .showHelpAfterError()
   .option("--verbose", "Enable verbose logging")
   .option("--config <path>", "Path to a config file");
 
