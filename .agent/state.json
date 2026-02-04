@@ -25,9 +25,11 @@
     "T23",
     "T24",
     "T25",
-    "T26"
+    "T26",
+    "T27",
+    "T28"
   ],
-  "inProgress": "T27",
+  "inProgress": null,
   "log": [
     {
       "taskId": "T1",
@@ -163,6 +165,16 @@
       "taskId": "T26",
       "timestamp": "2026-02-04T20:39:18Z",
       "commit": "66b837b"
+    },
+    {
+      "taskId": "T27",
+      "timestamp": "2026-02-04T20:47:23Z",
+      "commit": "3cad373"
+    },
+    {
+      "taskId": "T28",
+      "timestamp": "2026-02-04T20:54:47Z",
+      "commit": "621cb68"
     }
   ]
 }

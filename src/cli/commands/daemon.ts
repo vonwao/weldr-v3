@@ -1,5 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { URL } from "node:url";
 import chokidar from "chokidar";
 import type { Command } from "commander";
 import { WeldrDaemon } from "../../daemon/index.js";
@@ -122,11 +123,18 @@ const resolveProjectRoot = (
   return resolve(cwd, config.projectRoot);
 };
 
+interface DaemonOptions {
+  syncUrl?: string;
+  syncToken?: string;
+}
+
 export const registerDaemonCommand = (program: Command): void => {
   program
     .command("daemon")
     .description("Run the WELDR file watcher and auto-commit changes")
-    .action(async () => {
+    .option("--sync-url <url>", "Sync server URL (ws://host:port?token=xxx)")
+    .option("--sync-token <token>", "Sync server auth token (alternative to URL query param)")
+    .action(async (daemonOpts: DaemonOptions) => {
       const cwd = process.cwd();
       const options = program.opts<{ config?: string; verbose?: boolean }>();
       setVerbose(Boolean(options.verbose));
@@ -166,9 +174,35 @@ export const registerDaemonCommand = (program: Command): void => {
           return;
         }
 
+        // Merge CLI sync options into config
+        let syncUrl = daemonOpts.syncUrl;
+        let syncToken = daemonOpts.syncToken;
+
+        // Parse token from URL if present (ws://host:port?token=xxx)
+        if (syncUrl && syncUrl.includes("?token=")) {
+          const url = new URL(syncUrl);
+          syncToken = syncToken ?? url.searchParams.get("token") ?? undefined;
+          url.searchParams.delete("token");
+          syncUrl = url.toString();
+        }
+
+        const mergedConfig: WeldrConfig = {
+          ...config,
+          projectRoot: config?.projectRoot ?? projectRoot,
+          sync: {
+            ...config?.sync,
+            ...(syncUrl ? { url: syncUrl } : {}),
+            ...(syncToken ? { token: syncToken } : {})
+          }
+        };
+
+        if (syncUrl) {
+          info(`Sync server: ${syncUrl}`);
+        }
+
         const daemon = new WeldrDaemon({
           projectRoot,
-          config,
+          config: mergedConfig,
           logger: createDaemonLogger()
         });
 

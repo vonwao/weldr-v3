@@ -136,22 +136,5 @@ export class MockSyncServer {
 export { Store } from "./store.js";
 export type { ConnectedClient, ProjectState } from "./store.js";
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const server = new MockSyncServer({ port: 8080 });
-
-  server.start().catch((error) => {
-    console.error("Failed to start server:", error);
-    process.exit(1);
-  });
-
-  process.on("SIGINT", async () => {
-    console.log("\nShutting down...");
-    await server.stop();
-    process.exit(0);
-  });
-
-  process.on("SIGTERM", async () => {
-    await server.stop();
-    process.exit(0);
-  });
-}
+// Note: The auto-start block was removed because when bundled with tsup,
+// the import.meta.url check doesn't work correctly. Use `weldr server` instead.

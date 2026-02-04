@@ -106,14 +106,20 @@ export class DaemonSyncIntegration {
     this.configProjectId = options.config?.sync?.projectId;
     this.configDeviceId = options.config?.sync?.deviceId;
     this.enabled = Boolean(this.syncUrl && this.syncToken);
+    
+    // Debug logging
+    this.logger.log(`[sync] url=${this.syncUrl ?? "none"}, token=${this.syncToken ? "set" : "none"}, enabled=${this.enabled}`);
   }
 
   async start(): Promise<void> {
+    this.logger.log(`[sync] start() called, enabled=${this.enabled}, started=${this.started}`);
     if (!this.enabled || this.started) {
+      this.logger.log(`[sync] start() early return`);
       return;
     }
 
     this.started = true;
+    this.logger.log(`[sync] connecting to ${this.syncUrl}`);
     await this.loadState();
     await this.loadQueue();
 
@@ -122,6 +128,7 @@ export class DaemonSyncIntegration {
       void this.handleIncoming(message);
     });
 
+    this.logger.log(`[sync] calling syncClient.connect()`);
     this.syncClient.connect(this.syncUrl!, this.syncToken!);
   }
 
@@ -193,6 +200,7 @@ export class DaemonSyncIntegration {
   }
 
   private handleStatus(state: ConnectionState): void {
+    this.logger.log(`[sync] connection state changed: ${state}`);
     this.connectionState = state;
 
     if (state === "connected") {

@@ -3,3 +3,8 @@ dist/
 .jj/
 .weldr/
 .DS_Store
+
+# SQLite database
+*.db
+*.db-shm
+*.db-wal

@@ -504,7 +504,7 @@ Example:
 weldr server --port 8080 --auth-keys "key1,key2"
 ```
 
-### T27: Server persistence tests @codex
+### T27: Server persistence tests @codex ✅ (done: 2026-02-04, 3cad373)
 **Depends:** T24
 **Artifacts:** tests/server/persistence.test.ts
 **Commit:** `test: server persistence tests`
@@ -515,7 +515,7 @@ Test scenarios:
 3. Multiple projects — isolated correctly
 4. Large change history — performance acceptable
 
-### T28: Two-client sync e2e test with persistence @claude
+### T28: Two-client sync e2e test with persistence @claude ✅ (done: 2026-02-04, 621cb68)
 **Depends:** T26, T27
 **Artifacts:** tests/e2e/persistent-sync.test.ts
 **Commit:** `test: persistent sync e2e`

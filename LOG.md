@@ -33,3 +33,5 @@ Completion history for weldr-v3
 - **T24**: Migrate handlers to use persistence ✅ `313a077` @ 2026-02-04 15:29
 - **T25**: API key authentication ✅ `a363f30` @ 2026-02-04 15:33
 - **T26**: `weldr server` CLI command ✅ `66b837b` @ 2026-02-04 15:39
+- **T27**: Server persistence tests ✅ `3cad373` @ 2026-02-04 15:47
+- **T28**: Two-client sync e2e test with persistence ✅ `621cb68` @ 2026-02-04 15:54
