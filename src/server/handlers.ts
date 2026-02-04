@@ -81,8 +81,6 @@ export function handleMessage(
     return;
   }
 
-  store.touchClient(client.id);
-
   let message: SyncClientOutgoingMessage;
   try {
     message = JSON.parse(data) as SyncClientOutgoingMessage;
@@ -124,6 +122,8 @@ export function handleMessage(
       });
       send(socket, errorMsg);
   }
+
+  store.touchClient(client.id);
 }
 
 function handlePing(socket: WebSocket, requestId: string): void {
@@ -132,7 +132,25 @@ function handlePing(socket: WebSocket, requestId: string): void {
 }
 
 function handleSubscribe(client: ConnectedClient, store: Store, projectId: string): void {
+  const lastSeen = store.getLastSeenForProject(client.userId, projectId);
+  store.loadProjectFromDatabase(projectId);
   store.subscribeToProject(client.id, projectId);
+
+  if (lastSeen !== null) {
+    const missedChanges = store.getProjectChangesSince(projectId, lastSeen);
+    for (const change of missedChanges) {
+      const push = createMessage<SyncPush>({
+        type: "sync_push",
+        project_id: projectId,
+        change: {
+          ...change,
+          author_type: "human",
+        },
+        changed_files: [],
+      });
+      send(client.socket, push);
+    }
+  }
 }
 
 function handleUnsubscribe(client: ConnectedClient, store: Store, projectId: string): void {
@@ -169,6 +187,11 @@ function handleSyncRequest(
     changed_files: [],
   });
   broadcast(subscribers, push, client.id);
+  for (const subscriber of subscribers) {
+    if (subscriber.id !== client.id) {
+      store.touchClient(subscriber.id);
+    }
+  }
 }
 
 function handlePendingSyncRequest(
@@ -192,6 +215,11 @@ function handlePendingSyncRequest(
       changed_files: [],
     });
     broadcast(subscribers, push, client.id);
+    for (const subscriber of subscribers) {
+      if (subscriber.id !== client.id) {
+        store.touchClient(subscriber.id);
+      }
+    }
   }
 
   const lastChange = changes[changes.length - 1];

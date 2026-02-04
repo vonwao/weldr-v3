@@ -1,6 +1,6 @@
 import type { SyncChange } from "../sync/types.js";
 import type WebSocket from "ws";
-import type { ServerDatabase } from "./db.js";
+import type { ChangeRow, ServerDatabase } from "./db.js";
 
 export interface ConnectedClient {
   id: string;
@@ -53,6 +53,8 @@ export class Store {
     const client = this.clients.get(clientId);
     if (!client) return;
 
+    this.touchClient(clientId);
+
     for (const projectId of client.subscriptions) {
       const project = this.projects.get(projectId);
       if (project) {
@@ -62,7 +64,6 @@ export class Store {
 
     this.socketToClientId.delete(client.socket);
     this.clients.delete(clientId);
-    this.db?.updateClientLastSeen(clientId);
   }
 
   getClient(clientId: string): ConnectedClient | undefined {
@@ -105,6 +106,7 @@ export class Store {
     project.subscribers.add(clientId);
     client.subscriptions.add(projectId);
     this.db?.upsertClient(clientId, client.userId, projectId);
+    this.db?.upsertClient(this.projectClientKey(client.userId, projectId), client.userId, projectId);
   }
 
   unsubscribeFromProject(clientId: string, projectId: string): void {
@@ -158,7 +160,51 @@ export class Store {
   }
 
   touchClient(clientId: string): void {
-    this.db?.updateClientLastSeen(clientId);
+    if (!this.db) {
+      return;
+    }
+
+    const client = this.clients.get(clientId);
+    if (!client) {
+      return;
+    }
+
+    const lastSeen = Date.now();
+    this.db.updateClientLastSeen(clientId, lastSeen);
+
+    for (const projectId of client.subscriptions) {
+      this.db.upsertClient(
+        this.projectClientKey(client.userId, projectId),
+        client.userId,
+        projectId,
+        lastSeen
+      );
+    }
+  }
+
+  loadProjectFromDatabase(projectId: string): void {
+    if (!this.db) return;
+
+    const project = this.getOrCreateProject(projectId);
+    const changeRows = this.db.listChanges(projectId);
+    const parsedChanges = this.parseChangeRows(changeRows);
+
+    project.changes = parsedChanges;
+    project.headChangeId =
+      parsedChanges.length > 0 ? parsedChanges[parsedChanges.length - 1].change_id : null;
+  }
+
+  getProjectChangesSince(projectId: string, since: number): SyncChange[] {
+    if (!this.db) return [];
+
+    const changeRows = this.db.listChangesSince(projectId, since);
+    return this.parseChangeRows(changeRows);
+  }
+
+  getLastSeenForProject(userId: string, projectId: string): number | null {
+    if (!this.db) return null;
+
+    return this.db.getClientLastSeen(this.projectClientKey(userId, projectId));
   }
 
   private hydrateFromDatabase(): void {
@@ -173,26 +219,37 @@ export class Store {
         subscribers: new Set(),
       };
 
-      const changeRows = this.db.listChanges(project.id);
-      for (const row of changeRows) {
-        if (!row.data) {
-          continue;
-        }
+      const parsedChanges = this.parseChangeRows(this.db.listChanges(project.id));
+      projectState.changes = parsedChanges;
 
-        try {
-          const parsed = JSON.parse(row.data) as SyncChange;
-          projectState.changes.push(parsed);
-        } catch {
-          continue;
-        }
-      }
-
-      if (!projectState.headChangeId && projectState.changes.length > 0) {
-        projectState.headChangeId =
-          projectState.changes[projectState.changes.length - 1].change_id;
+      if (!projectState.headChangeId && parsedChanges.length > 0) {
+        projectState.headChangeId = parsedChanges[parsedChanges.length - 1].change_id;
       }
 
       this.projects.set(project.id, projectState);
     }
+  }
+
+  private projectClientKey(userId: string, projectId: string): string {
+    return `${userId}::${projectId}`;
+  }
+
+  private parseChangeRows(changeRows: ChangeRow[]): SyncChange[] {
+    const changes: SyncChange[] = [];
+
+    for (const row of changeRows) {
+      if (!row.data) {
+        continue;
+      }
+
+      try {
+        const parsed = JSON.parse(row.data) as SyncChange;
+        changes.push(parsed);
+      } catch {
+        continue;
+      }
+    }
+
+    return changes;
   }
 }

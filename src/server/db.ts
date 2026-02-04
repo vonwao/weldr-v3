@@ -103,6 +103,14 @@ export class ServerDatabase {
       .all(projectId) as ChangeRow[];
   }
 
+  listChangesSince(projectId: string, since: number): ChangeRow[] {
+    return this.db
+      .prepare(
+        "SELECT id, project_id, change_id, parent_ids, message, author, timestamp, data FROM changes WHERE project_id = ? AND timestamp > ? ORDER BY timestamp ASC"
+      )
+      .all(projectId, since) as ChangeRow[];
+  }
+
   ensureProject(projectId: string, name: string | null = null): void {
     const createdAt = Date.now();
     this.db
@@ -156,5 +164,12 @@ export class ServerDatabase {
     this.db
       .prepare("UPDATE clients SET last_seen = ? WHERE id = ?")
       .run(lastSeen, clientId);
+  }
+
+  getClientLastSeen(clientId: string): number | null {
+    const row = this.db
+      .prepare("SELECT last_seen FROM clients WHERE id = ?")
+      .get(clientId) as { last_seen: number | null } | undefined;
+    return row?.last_seen ?? null;
   }
 }
