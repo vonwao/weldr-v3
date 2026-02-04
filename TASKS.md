@@ -270,7 +270,7 @@ Test two clients syncing through mock server:
 
 ## 🏁 Milestone 8: Shippable CLI
 
-### T19: Build system and packaging @codex
+### T19: Build system and packaging @codex ✅ (done: 2026-02-03, 633e709)
 **Depends:** T18
 **Artifacts:** package.json (modified), tsup.config.ts, src/cli/index.ts (modified)
 **Commit:** `chore: add build system and bin entry`
@@ -312,7 +312,7 @@ Make weldr installable and runnable:
    weldr --help
    ```
 
-### T20: Friendly CLI output @codex
+### T20: Friendly CLI output @codex ✅ (done: 2026-02-03, c04d588)
 **Depends:** T19
 **Artifacts:** src/cli/utils/output.ts, src/cli/commands/*.ts (modified)
 **Commit:** `feat: friendly CLI output with colors and spinners`
@@ -344,7 +344,7 @@ Add user-friendly output:
    ✓ Committed: "2 files changed" (abc123)
    ```
 
-### T21: Error handling and prerequisites @codex
+### T21: Error handling and prerequisites @codex ✅ (done: 2026-02-03, 897cb4a)
 **Depends:** T20
 **Artifacts:** src/cli/utils/prerequisites.ts, src/cli/commands/*.ts (modified)
 **Commit:** `feat: prerequisite checks and helpful errors`
@@ -374,7 +374,7 @@ Handle errors gracefully:
 
 4. Add `--verbose` flag for debug output
 
-### T22: Manual smoke test @claude
+### T22: Manual smoke test @claude ✅ (done: 2026-02-03, a8317a3)
 **Depends:** T21
 **Artifacts:** docs/SMOKE-TEST.md
 **Commit:** `docs: smoke test checklist`
@@ -418,17 +418,125 @@ Create and run smoke test checklist:
 ---
 🎯 **Milestone 8 complete:** CLI is installable, user-friendly, and tested
 
+## 🏁 Milestone 9: M10 Lite (Persistent Sync Server)
+
+Minimum viable cloud sync — enough for a small team to collaborate.
+
+### T23: SQLite schema and persistence layer @codex
+**Depends:** T18
+**Artifacts:** src/server/db.ts, src/server/schema.ts, src/server/migrations/
+**Commit:** `feat: SQLite persistence layer`
+
+Add SQLite database for server state:
+
+1. Schema:
+   ```sql
+   CREATE TABLE projects (
+     id TEXT PRIMARY KEY,
+     name TEXT,
+     created_at INTEGER,
+     head_change_id TEXT
+   );
+   
+   CREATE TABLE changes (
+     id TEXT PRIMARY KEY,
+     project_id TEXT REFERENCES projects(id),
+     change_id TEXT,
+     parent_ids TEXT, -- JSON array
+     message TEXT,
+     author TEXT,
+     timestamp INTEGER,
+     data TEXT -- JSON blob
+   );
+   
+   CREATE TABLE clients (
+     id TEXT PRIMARY KEY,
+     project_id TEXT,
+     user_id TEXT,
+     last_seen INTEGER
+   );
+   ```
+
+2. Use better-sqlite3 (synchronous, fast)
+3. Store db at `./weldr-server.db` or configurable path
+4. Initialize on server start
+
+### T24: Migrate handlers to use persistence @codex
+**Depends:** T23
+**Artifacts:** src/server/handlers.ts (modified), src/server/store.ts (modified)
+**Commit:** `feat: persist changes to SQLite`
+
+Update server handlers:
+1. On `sync_request`: save change to SQLite
+2. On connect: load project state from SQLite
+3. On reconnect: send missed changes since last seen
+4. Keep in-memory store for active connections, SQLite for persistence
+
+### T25: API key authentication @codex
+**Depends:** T23
+**Artifacts:** src/server/auth.ts, src/server/index.ts (modified)
+**Commit:** `feat: API key authentication`
+
+Add simple auth:
+1. Config: `auth.keys` array in server config or env var `WELDR_API_KEYS`
+2. Validate token on WebSocket connect
+3. Reject with 4003 if invalid
+4. Allow multiple keys (one per user/device)
+
+Format: `ws://server:8080?token=abc123`
+
+### T26: `weldr server` CLI command @codex
+**Depends:** T24, T25
+**Artifacts:** src/cli/commands/server.ts, src/cli/index.ts (modified)
+**Commit:** `feat: weldr server command`
+
+Add `weldr server` command:
+```bash
+weldr server [options]
+  --port <port>      Port to listen on (default: 8080)
+  --host <host>      Host to bind to (default: 0.0.0.0)
+  --db <path>        SQLite database path (default: ./weldr-server.db)
+  --auth-keys <keys> Comma-separated API keys (or use WELDR_API_KEYS env)
+```
+
+Example:
+```bash
+weldr server --port 8080 --auth-keys "key1,key2"
+```
+
+### T27: Server persistence tests @codex
+**Depends:** T24
+**Artifacts:** tests/server/persistence.test.ts
+**Commit:** `test: server persistence tests`
+
+Test scenarios:
+1. Server restart — clients reconnect, no data lost
+2. Client reconnect — receives missed changes
+3. Multiple projects — isolated correctly
+4. Large change history — performance acceptable
+
+### T28: Two-client sync e2e test with persistence @claude
+**Depends:** T26, T27
+**Artifacts:** tests/e2e/persistent-sync.test.ts
+**Commit:** `test: persistent sync e2e`
+
+Full integration test:
+1. Start server with SQLite
+2. Client A connects, makes changes
+3. Server restarts
+4. Client B connects, receives A's changes
+5. Both make changes, verify sync
+6. Verify SQLite has all changes
+
+---
+🎯 **Milestone 9 complete:** Server persists data, survives restarts, supports auth
+
 ## Future Milestones (Not Yet Detailed)
 
-## 🏁 Milestone 9: Conflict Handling
+## 🏁 Milestone 10: Conflict Handling
 - Detect jj conflicts
 - Surface in CLI
 - Resolution helpers
-
-## 🏁 Milestone 10: Real Cloud Service
-- Persistent storage
-- Authentication
-- Project management
 
 ## 🏁 Milestone 11: Web Dashboard
 - Project view

@@ -23,3 +23,7 @@ Completion history for weldr-v3
 - **T16**: Integrate sync into daemon ✅ `2ff45ba` @ 2026-02-03 15:56
 - **T17**: Mock sync server ✅ `8f4c898` @ 2026-02-03 15:59
 - **T18**: Multi-client sync test ✅ `144f699` @ 2026-02-03 16:02
+- **T19**: Build system and packaging ✅ `633e709` @ 2026-02-03 17:00
+- **T20**: Friendly CLI output ✅ `c04d588` @ 2026-02-03 17:11
+- **T21**: Error handling and prerequisites ✅ `897cb4a` @ 2026-02-03 17:24
+- **T22**: Manual smoke test ✅ `a8317a3` @ 2026-02-03 17:27
